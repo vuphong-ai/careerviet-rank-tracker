@@ -151,6 +151,16 @@ async function init() {
   setupControls();
   presetCompare("prev", true);
   renderAll();
+
+  if (location.hostname.endsWith(".pages.dev")) {
+    checkUpdate(false);
+  }
+}
+
+function liveDataUrl() {
+  return location.hostname.endsWith(".pages.dev")
+    ? `https://vuphong-ai.github.io/careerviet-rank-tracker/data/rankings.json?ts=${Date.now()}`
+    : `data/rankings.json?ts=${Date.now()}`;
 }
 
 // Tải lại data/rankings.json (GitHub Actions kéo SpySERP mỗi giờ). manual = người bấm nút.
@@ -161,10 +171,10 @@ async function checkUpdate(manual) {
     btn.textContent = "↻ Đang kiểm...";
   }
   try {
-    const res = await fetch(`data/rankings.json?ts=${Date.now()}`, { cache: "no-store" });
+    const res = await fetch(liveDataUrl(), { cache: "no-store" });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const fresh = await res.json();
-    if (fresh.meta.synced_at !== DATA.meta.synced_at) {
+    if (fresh?.meta?.synced_at && fresh.meta.synced_at > (DATA?.meta?.synced_at || "")) {
       const keepSet = ACTIVE_SET;
       DATA = fresh;
       ACTIVE_SET = DATA.clusters.some((c) => c.id === keepSet) ? keepSet : "all";
